@@ -213,3 +213,36 @@ test_docs
 openspec/
 docs/superpowers/
 .gstack/
+
+# Local/private deployment notes and artifacts
+# These files may contain internal addresses, credentials, or operational details.
+# Credential and private-key files
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.crt
+*.cer
+*.secret
+*.token
+
+/AGENTS.md
+/DB-GPT-Lark-内网域名与IP登录部署方案.md
+/DB-GPT-Lark-当前测试最佳方案与生产演进.md
+/DB-GPT-Lark-用户认证体系技术文档.md
+/DB-GPT-可贡献点清单与贡献路线.md
+/DB-GPT-技术架构与功能流程.md
+/DB-GPT-认证页面与导航权限优化技术文档.md
+/DB-GPT-邀请制邮箱密码认证体系技术文档.md
+/db-gpt-source.tar.gz
+*.tar.gz
+
+# Local test/runtime data and generated build artifacts
+/.local-run/
+/.pytest-wheels/
+/python_uploads/
+/configs/dbgpt-local-auth-test.toml
+/scripts/local_auth_server.py
+/web/.next-*/
+/web/out-new/

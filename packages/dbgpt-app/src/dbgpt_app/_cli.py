@@ -200,6 +200,47 @@ def migration(config: str):
     _GLOBAL_CONFIG = config
 
 
+@migration.command(name="auth-init-admin")
+@click.option("--email", required=True, type=str, help="Administrator email address")
+@click.option("--display-name", default="Administrator", show_default=True, type=str)
+@click.option(
+    "--password",
+    envvar="DBGPT_AUTH_ADMIN_PASSWORD",
+    default=None,
+    hide_input=True,
+    help="One-time administrator password; omit to enter it securely at the prompt",
+)
+def auth_init_admin(email: str, display_name: str, password: Optional[str]):
+    """Create the first local administrator using the configured metadata database."""
+    if not _GLOBAL_CONFIG:
+        raise click.UsageError("Pass --config to the migration command group first.")
+    if password is None:
+        password = click.prompt("Administrator password", hide_input=True)
+        confirmation = click.prompt("Repeat administrator password", hide_input=True)
+        if password != confirmation:
+            raise click.ClickException("Passwords do not match")
+    from dbgpt.datasource.base import BaseDatasourceParameters
+    from dbgpt.storage.metadata.db_manager import db as db_manager
+    from dbgpt.util.configure.manager import ConfigurationManager
+    from dbgpt_app.openapi.auth.service import AuthError, AuthService
+    from dbgpt_ext.datasource.rdbms.conn_mysql import MySQLParameters  # noqa: F401
+
+    cfg = ConfigurationManager.from_file(_GLOBAL_CONFIG)
+    db_config = cfg.parse_config(
+        BaseDatasourceParameters, prefix="service.web.database"
+    )
+    db_manager.init_db(db_config.db_url(), engine_args=db_config.engine_args())
+    service = AuthService()
+    try:
+        with db_manager.session() as session:
+            user = service.initialize_admin(
+                session, email=email, password=password, display_name=display_name
+            )
+            click.echo(f"Administrator created: {user.email} ({user.id})")
+    except AuthError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+
 def add_migration_options(func):
     @click.option(
         "--alembic_ini_path",

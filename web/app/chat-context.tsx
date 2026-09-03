@@ -1,3 +1,4 @@
+import { useAuth } from '@/app/auth-context';
 import { apiInterceptors, getUsableModels, queryAdminList } from '@/client/api';
 import { ChatHistoryResponse, DialogueListResponse, IChatDialogueSchema } from '@/types/chat';
 import { UserInfoResponse } from '@/types/userinfo';
@@ -5,6 +6,7 @@ import { getUserId } from '@/utils';
 import { STORAGE_THEME_KEY } from '@/utils/constants/index';
 import { useRequest } from 'ahooks';
 import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/router';
 import { createContext, useEffect, useState } from 'react';
 
 type ThemeMode = 'dark' | 'light';
@@ -76,6 +78,8 @@ const ChatContext = createContext<IChatContext>({
 });
 
 const ChatContextProvider = ({ children }: { children: React.ReactElement }) => {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const chatId = searchParams?.get('id') ?? '';
   const scene = searchParams?.get('scene') ?? '';
@@ -97,10 +101,25 @@ const ChatContextProvider = ({ children }: { children: React.ReactElement }) => 
   });
 
   // 获取model
-  const { data: modelList = [] } = useRequest(async () => {
-    const [, res] = await apiInterceptors(getUsableModels());
-    return res ?? [];
-  });
+  const isPublicRoute =
+    router.pathname === '/login' ||
+    router.pathname === '/access-denied' ||
+    router.pathname === '/change-password' ||
+    router.pathname.startsWith('/share');
+
+  const { data: modelList = [], run: fetchModels } = useRequest(
+    async () => {
+      const [, res] = await apiInterceptors(getUsableModels());
+      return res ?? [];
+    },
+    { manual: true },
+  );
+
+  useEffect(() => {
+    if (router.isReady && !authLoading && user && !isPublicRoute) {
+      fetchModels();
+    }
+  }, [authLoading, fetchModels, isPublicRoute, router.isReady, user]);
 
   // 获取管理员列表
   const { run: queryAdminListRun } = useRequest(
@@ -117,11 +136,11 @@ const ChatContextProvider = ({ children }: { children: React.ReactElement }) => 
   );
 
   useEffect(() => {
-    if (getUserId()) {
+    if (!authLoading && user && !isPublicRoute && getUserId()) {
       queryAdminListRun();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryAdminListRun, getUserId()]);
+  }, [authLoading, isPublicRoute, queryAdminListRun, user]);
 
   useEffect(() => {
     setMode(getDefaultTheme());

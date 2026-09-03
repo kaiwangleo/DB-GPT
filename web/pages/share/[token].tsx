@@ -497,7 +497,7 @@ const SharePage: NextPage = () => {
     if (!token) return;
     const apiBase = process.env.API_BASE_URL ?? '';
     setLoading(true);
-    fetch(`${apiBase}/api/v1/chat/share/${token}`)
+    fetch(`${apiBase}/api/v1/chat/share/${token}`, { credentials: 'include' })
       .then(res => {
         if (!res.ok) {
           setFetchError(`分享链接无效或已过期 (${res.status})`);

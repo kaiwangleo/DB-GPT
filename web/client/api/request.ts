@@ -228,6 +228,7 @@ export const getCodeGraphVisualizeHtml = (spaceName: string) => {
   // instead of a raw HTTP error.
   return fetch(`/api/v1/knowledge/${encodeURIComponent(spaceName)}/codegraph/visualize`, {
     method: 'GET',
+    credentials: 'include',
   }).then(async response => {
     const text = await response.text();
     if (!response.ok && !text) {

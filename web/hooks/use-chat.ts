@@ -1,7 +1,5 @@
 import { ChatContext } from '@/app/chat-context';
 import i18n from '@/app/i18n';
-import { getUserId } from '@/utils';
-import { HEADER_USER_ID_KEY } from '@/utils/constants/index';
 import { EventStreamContentType, fetchEventSource } from '@microsoft/fetch-event-source';
 import { message } from 'antd';
 import { useCallback, useContext, useRef, useState } from 'react';
@@ -93,8 +91,8 @@ const useChat = ({ queryAgentURL = '/api/v1/chat/completions', app_code }: Props
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            [HEADER_USER_ID_KEY]: getUserId() ?? '',
           },
+          credentials: 'include',
           body: JSON.stringify(params),
           signal: ctrl ? ctrl.signal : null,
           openWhenHidden: true,
@@ -217,8 +215,8 @@ const useChat = ({ queryAgentURL = '/api/v1/chat/completions', app_code }: Props
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        [HEADER_USER_ID_KEY]: getUserId() ?? '',
       },
+      credentials: 'include',
       body: JSON.stringify({ answers }),
     });
     if (res.ok) {
@@ -231,8 +229,8 @@ const useChat = ({ queryAgentURL = '/api/v1/chat/completions', app_code }: Props
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        [HEADER_USER_ID_KEY]: getUserId() ?? '',
       },
+      credentials: 'include',
     });
     if (res.ok) {
       setPendingQuestion(null);

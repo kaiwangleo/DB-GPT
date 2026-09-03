@@ -1,4 +1,5 @@
 import { ChatContext } from '@/app/chat-context';
+import { useAuth } from '@/app/auth-context';
 import { delDialogue, getDialogueList } from '@/client/api/request';
 import { apiInterceptors } from '@/client/api/tools/interceptors';
 import { DarkSvg, ModelSvg, SunnySvg } from '@/components/icons';
@@ -19,6 +20,7 @@ import Icon, {
   MessageOutlined,
   PlusOutlined,
   RightOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import { Popover, Skeleton, Tooltip, message } from 'antd';
 import cls from 'classnames';
@@ -63,6 +65,7 @@ function SidebarPictureIcon({
 
 function SideBar() {
   const { isMenuExpand, setIsMenuExpand, mode, setMode } = useContext(ChatContext);
+  const { user } = useAuth();
   const router = useRouter();
   const { pathname } = router;
   const isSettingsActive =
@@ -72,7 +75,8 @@ function SideBar() {
     pathname.startsWith('/construct/dbgpts') ||
     pathname.startsWith('/construct/models') ||
     pathname.startsWith('/construct/scheduled-tasks') ||
-    pathname === '/models_evaluation';
+    pathname === '/models_evaluation' ||
+    pathname.startsWith('/construct/users');
   const { t, i18n } = useTranslation();
   const [logo, setLogo] = useState<string>('/logo_zh_latest.png');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -181,6 +185,23 @@ function SideBar() {
   const settingsContent = (
     <div className='w-56 py-1'>
       <div className='px-3 py-2 text-xs font-semibold text-gray-400 uppercase tracking-wider'>{t('management')}</div>
+      {user?.role === 'admin' && (
+        <div
+          onClick={() => {
+            router.push('/construct/users');
+            setSettingsOpen(false);
+          }}
+          className={cls(
+            'flex items-center gap-3 px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer transition-colors',
+            {
+              'bg-blue-50 text-blue-600 dark:bg-blue-900/20 dark:text-blue-400': pathname.startsWith('/construct/users'),
+            },
+          )}
+        >
+          <TeamOutlined className='text-blue-500' />
+          <span>用户管理</span>
+        </div>
+      )}
       <div
         onClick={() => {
           router.push('/construct/app');

@@ -203,6 +203,7 @@ export function useReActAgentChat(options: UseReActAgentChatOptions = {}): UseRe
       try {
         const response = await fetch(baseUrl, {
           method: 'POST',
+          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'text/event-stream',
@@ -355,6 +356,7 @@ export function useReActAgentChat(options: UseReActAgentChatOptions = {}): UseRe
     try {
       const res = await fetch(`/api/v1/chat/question/${requestId}/reply`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ answers }),
       });
@@ -369,6 +371,7 @@ export function useReActAgentChat(options: UseReActAgentChatOptions = {}): UseRe
     try {
       const res = await fetch(`/api/v1/chat/question/${requestId}/reject`, {
         method: 'POST',
+        credentials: 'include',
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setPendingQuestion(null);

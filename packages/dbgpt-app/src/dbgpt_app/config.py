@@ -60,6 +60,124 @@ class SystemParameters:
 
 
 @dataclass
+class AuthParameters(BaseParameters):
+    """Local invitation-based email authentication configuration."""
+
+    __cfg_type__ = "auth"
+
+    enabled: bool = field(
+        default=False,
+        metadata={"help": _("Whether local authentication is enabled")},
+    )
+    provider: str = field(
+        default="local_email",
+        metadata={"help": _("Authentication provider")},
+    )
+    registration_enabled: bool = field(
+        default=False,
+        metadata={"help": _("Whether self-service registration is enabled")},
+    )
+    allowed_email_domains: List[str] = field(
+        default_factory=list,
+        metadata={"help": _("Allowed email domains for invitations")},
+    )
+    password_min_length: int = field(
+        default=12,
+        metadata={"help": _("Minimum password length")},
+    )
+    temporary_password_length: int = field(
+        default=16,
+        metadata={"help": _("Length of generated temporary passwords")},
+    )
+    password_hash_algorithm: str = field(
+        default="argon2id",
+        metadata={"help": _("Password hashing algorithm")},
+    )
+    max_login_failures: int = field(
+        default=5,
+        metadata={"help": _("Maximum failed logins before lockout")},
+    )
+    lock_minutes: int = field(
+        default=15,
+        metadata={"help": _("Account lockout duration in minutes")},
+    )
+    invite_ttl_hours: int = field(
+        default=72,
+        metadata={"help": _("Invitation validity in hours")},
+    )
+    temporary_session_ttl_seconds: int = field(
+        default=600,
+        metadata={"help": _("Temporary password-change session TTL")},
+    )
+    session_ttl_seconds: int = field(
+        default=28800,
+        metadata={"help": _("Authenticated session TTL")},
+    )
+    cookie_name: str = field(
+        default="dbgpt_session",
+        metadata={"help": _("Session cookie name")},
+    )
+    cookie_secure: bool = field(
+        default=False,
+        metadata={"help": _("Whether the session cookie requires HTTPS")},
+    )
+    cookie_http_only: bool = field(
+        default=True,
+        metadata={"help": _("Whether JavaScript access to the cookie is blocked")},
+    )
+    cookie_same_site: str = field(
+        default="lax",
+        metadata={"help": _("Session cookie SameSite policy")},
+    )
+    cookie_domain: str = field(
+        default="",
+        metadata={"help": _("Optional session cookie domain")},
+    )
+    session_signing_key: Optional[str] = field(
+        default=None,
+        metadata={"help": _("Session signing/encryption key")},
+    )
+
+    def __post_init__(self):
+        if self.provider not in {"local_email"}:
+            raise ValueError(f"Unsupported authentication provider: {self.provider}")
+        if self.password_hash_algorithm not in {"argon2id", "bcrypt"}:
+            raise ValueError(
+                "password_hash_algorithm must be either 'argon2id' or 'bcrypt'"
+            )
+        if self.password_min_length < 8:
+            raise ValueError("password_min_length must be at least 8")
+        if self.temporary_password_length < self.password_min_length:
+            raise ValueError(
+                "temporary_password_length must not be shorter than "
+                "password_min_length"
+            )
+        for name in (
+            "max_login_failures",
+            "lock_minutes",
+            "invite_ttl_hours",
+            "temporary_session_ttl_seconds",
+            "session_ttl_seconds",
+        ):
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be greater than 0")
+        if not self.cookie_name.strip():
+            raise ValueError("cookie_name must not be empty")
+        if self.cookie_same_site.lower() not in {"strict", "lax", "none"}:
+            raise ValueError("cookie_same_site must be strict, lax, or none")
+        self.cookie_same_site = self.cookie_same_site.lower()
+        if self.cookie_same_site == "none" and not self.cookie_secure:
+            raise ValueError(
+                "cookie_secure must be enabled when cookie_same_site is none"
+            )
+        self.allowed_email_domains = [
+            domain.strip().lower().lstrip("@")
+            for domain in self.allowed_email_domains
+            if domain.strip()
+        ]
+
+
+@dataclass
 class StorageConfig(BaseParameters):
     __cfg_type__ = "app"
 
@@ -473,6 +591,10 @@ class ApplicationConfig(BaseParameters):
         metadata={
             "help": _("System configuration"),
         },
+    )
+    auth: AuthParameters = field(
+        default_factory=AuthParameters,
+        metadata={"help": _("Authentication configuration")},
     )
     service: ServiceConfig = field(default_factory=ServiceConfig)
     models: ModelsDeployParameters = field(

@@ -41,9 +41,16 @@ class PriorityAPIRouter(APIRouter):
         """Sort the routes by priority."""
 
         def my_func(route):
-            if route.path in ["", "/"]:
+            # FastAPI may place internal ``_IncludedRouter`` entries in the
+            # route list when routers are nested. Those entries do not expose
+            # ``path``; keep them at the lowest priority instead of failing
+            # application startup while sorting.
+            path = getattr(route, "path", None)
+            if path is None:
+                return -1000
+            if path in ["", "/"]:
                 return -100
-            return self.route_priority.get(route.path, 0)
+            return self.route_priority.get(path, 0)
 
         self.routes.sort(key=my_func, reverse=True)
 

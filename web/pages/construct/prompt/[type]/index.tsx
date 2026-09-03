@@ -10,8 +10,6 @@ import {
 import useUser from '@/hooks/use-user';
 import ModelIcon from '@/new-components/chat/content/ModelIcon';
 import { DebugParams, OperatePromptParams } from '@/types/prompt';
-import { getUserId } from '@/utils';
-import { HEADER_USER_ID_KEY } from '@/utils/constants/index';
 import { LeftOutlined } from '@ant-design/icons';
 import { EventStreamContentType, fetchEventSource } from '@microsoft/fetch-event-source';
 import JsonView from '@uiw/react-json-view';
@@ -253,9 +251,9 @@ const AddOrEditPrompt: React.FC = () => {
         setLlmLoading(true);
         await fetchEventSource(`${process.env.API_BASE_URL ?? ''}/prompt/template/debug`, {
           method: 'POST',
+          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            [HEADER_USER_ID_KEY]: getUserId() ?? '',
           },
           body: JSON.stringify(params),
           openWhenHidden: true,

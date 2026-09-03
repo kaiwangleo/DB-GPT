@@ -178,6 +178,7 @@ export function useReActAgent(options: UseReActAgentOptions = {}): UseReActAgent
       try {
         const response = await fetch(baseUrl, {
           method: 'POST',
+          credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
             Accept: 'text/event-stream',
@@ -260,8 +261,9 @@ export function useReActAgent(options: UseReActAgentOptions = {}): UseReActAgent
   );
 
   const replyQuestion = useCallback(async (requestId: string, answers: string[][]) => {
-    const res = await fetch(`/api/v1/chat/question/${requestId}/reply`, {
-      method: 'POST',
+      const res = await fetch(`/api/v1/chat/question/${requestId}/reply`, {
+        method: 'POST',
+        credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ answers }),
     });
@@ -271,8 +273,9 @@ export function useReActAgent(options: UseReActAgentOptions = {}): UseReActAgent
   }, []);
 
   const rejectQuestion = useCallback(async (requestId: string) => {
-    const res = await fetch(`/api/v1/chat/question/${requestId}/reject`, {
-      method: 'POST',
+      const res = await fetch(`/api/v1/chat/question/${requestId}/reject`, {
+        method: 'POST',
+        credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
     });
     if (res.ok) {

@@ -1,12 +1,10 @@
 import i18n from '@/app/i18n';
-import { getUserId } from '@/utils';
 import { message } from 'antd';
 import { isPlainObject } from 'lodash';
 import axios from './ctx-axios';
 
 const DEFAULT_HEADERS = {
   'content-type': 'application/json',
-  'User-Id': getUserId(),
 };
 
 // body 字段 trim

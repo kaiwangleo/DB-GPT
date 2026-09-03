@@ -59,7 +59,6 @@ import {
   ArrowUpOutlined,
   AudioOutlined,
   BarChartOutlined,
-  BellOutlined,
   BookOutlined,
   CheckCircleFilled,
   CloudServerOutlined,
@@ -82,12 +81,10 @@ import {
   TableOutlined,
   ThunderboltOutlined,
   UploadOutlined,
-  UserOutlined,
 } from '@ant-design/icons';
 import { useRequest } from 'ahooks';
 import {
   Alert,
-  Avatar,
   Button,
   ConfigProvider,
   Drawer,
@@ -942,6 +939,7 @@ const Playground: NextPage = () => {
   const replyQuestion = useCallback(async (requestId: string, answers: string[][]) => {
     const res = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/question/${requestId}/reply`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ answers }),
     });
@@ -953,6 +951,7 @@ const Playground: NextPage = () => {
   const rejectQuestion = useCallback(async (requestId: string) => {
     const res = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/question/${requestId}/reject`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
     });
     if (res.ok) {
@@ -1295,7 +1294,7 @@ const Playground: NextPage = () => {
             : artifact.content?.url || artifact.content?.src || String(artifact.content);
         const resolvedUrl = imgUrl.startsWith('/images/') ? `${process.env.API_BASE_URL || ''}${imgUrl}` : imgUrl;
         try {
-          const resp = await fetch(resolvedUrl);
+          const resp = await fetch(resolvedUrl, { credentials: 'include' });
           const blob = await resp.blob();
           const filename = artifact.name || imgUrl.split('/').pop() || 'image.png';
           triggerBlobDownload(blob, filename);
@@ -1347,7 +1346,7 @@ const Playground: NextPage = () => {
           const imgName = filePath.split('/').pop();
           const resolvedUrl = `${process.env.API_BASE_URL || ''}/images/${imgName}`;
           try {
-            const resp = await fetch(resolvedUrl);
+            const resp = await fetch(resolvedUrl, { credentials: 'include' });
             const blob = await resp.blob();
             triggerBlobDownload(blob, artifact.name || imgName || 'file');
           } catch {
@@ -1357,7 +1356,7 @@ const Playground: NextPage = () => {
           // Download via backend file download endpoint (for agent-created files)
           const downloadUrl = `${process.env.API_BASE_URL || ''}/api/v1/agent/files/download?file_path=${encodeURIComponent(filePath)}`;
           try {
-            const resp = await fetch(downloadUrl);
+            const resp = await fetch(downloadUrl, { credentials: 'include' });
             if (!resp.ok) {
               const errData = await resp.json().catch(() => ({}));
               message.warning(errData.detail || '文件暂不可下载');
@@ -1967,6 +1966,7 @@ const Playground: NextPage = () => {
     try {
       const response = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/chat/react-agent`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -2888,11 +2888,6 @@ const Playground: NextPage = () => {
                   Clear Chat
                 </Button>
               )}
-              <BellOutlined className='text-lg text-gray-500 cursor-pointer' />
-              <div className='flex items-center gap-2 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full text-xs font-medium'>
-                <ThunderboltOutlined className='text-yellow-500' /> <span>300</span>
-              </div>
-              <Avatar size='small' icon={<UserOutlined />} className='bg-blue-500' />
             </div>
           </div>
 
@@ -3076,6 +3071,7 @@ const Playground: NextPage = () => {
                             const base = process.env.API_BASE_URL || '';
                             const res = await fetch(
                               `${base}/api/v1/agent/skills/download?skill_name=${encodeURIComponent(skillName)}`,
+                              { credentials: 'include' },
                             );
                             if (!res.ok) throw new Error('Download failed');
                             const blob = await res.blob();

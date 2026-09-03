@@ -68,6 +68,18 @@ It helps users and teams:
 
 DB-GPT is also a platform for building **AI-native data agents, workflows, and applications** with agents, AWEL, RAG, and multi-model support.
 
+## Current Branch Changes
+
+The `feature/email-invite-auth` branch adds the following changes:
+
+- Invitation-based local email authentication with Argon2 password hashing, hashed browser sessions, audit logging, and a secure administrator initialization command.
+- Authentication APIs for login, logout, current-user lookup, password changes, user invitations, user listing, and password resets.
+- Cookie-based request authentication across the web client, protected routes, role-aware navigation, login/password-change/access-denied pages, and an administrator user-management page.
+- Authentication database schema, runtime configuration validation, and focused backend/frontend authentication tests.
+- A FastAPI nested-router priority fix and StarRocks `STRING` type reflection support.
+
+Authentication remains disabled by default so existing deployments keep their previous behavior until the authentication configuration is explicitly enabled.
+
 ## Why DB-GPT?
 
 ### 1. Agentic data analysis

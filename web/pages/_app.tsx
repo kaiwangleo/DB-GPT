@@ -1,7 +1,8 @@
+import { AuthProvider, useAuth } from '@/app/auth-context';
 import { ChatContext, ChatContextProvider } from '@/app/chat-context';
 import SideBar from '@/components/layout/side-bar';
 import FloatHelper from '@/new-components/layout/FloatHelper';
-import { STORAGE_LANG_KEY, STORAGE_USERINFO_KEY, STORAGE_USERINFO_VALID_TIME_KEY } from '@/utils/constants/index';
+import { STORAGE_LANG_KEY } from '@/utils/constants/index';
 import { App, ConfigProvider, MappingAlgorithm, theme } from 'antd';
 import enUS from 'antd/locale/en_US';
 import zhCN from 'antd/locale/zh_CN';
@@ -9,7 +10,7 @@ import classNames from 'classnames';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import '../app/i18n';
 import '../nprogress.css';
@@ -54,38 +55,32 @@ function CssWrapper({ children }: { children: React.ReactElement }) {
 
 function LayoutWrapper({ children }: { children: React.ReactNode }) {
   const { isMenuExpand, mode } = useContext(ChatContext);
+  const { user, loading } = useAuth();
   const { i18n } = useTranslation();
-  const [isLogin, setIsLogin] = useState(false);
-
   const router = useRouter();
 
-  // 登录检测
-  const handleAuth = async () => {
-    setIsLogin(false);
-    // 如果已有登录信息，直接展示首页
-    // if (localStorage.getItem(STORAGE_USERINFO_KEY)) {
-    //   setIsLogin(true);
-    //   return;
-    // }
-
-    // MOCK User info
-    const user = {
-      user_channel: `dbgpt`,
-      user_no: `001`,
-      nick_name: `dbgpt`,
-    };
-    if (user) {
-      localStorage.setItem(STORAGE_USERINFO_KEY, JSON.stringify(user));
-      localStorage.setItem(STORAGE_USERINFO_VALID_TIME_KEY, Date.now().toString());
-      setIsLogin(true);
-    }
-  };
+  const publicPath =
+    router.pathname === '/login' ||
+    router.pathname === '/change-password' ||
+    router.pathname === '/access-denied' ||
+    router.pathname.startsWith('/share');
 
   useEffect(() => {
-    handleAuth();
-  }, []);
+    if (!router.isReady || loading || publicPath) return;
+    if (!user) {
+      void router.replace(`/login?next=${encodeURIComponent(router.asPath)}`);
+      return;
+    }
+    if (router.pathname.startsWith('/construct/users') && user.role !== 'admin') {
+      void router.replace('/access-denied');
+    }
+  }, [loading, publicPath, router, user]);
 
-  if (!isLogin && !router.pathname.startsWith('/share')) {
+  // Keep the protected UI mounted while an already authenticated session is
+  // being refreshed. Hiding the whole tree whenever loading=true causes a
+  // visible flash immediately after login, because AuthProvider revalidates
+  // /auth/me during the route transition.
+  if (!publicPath && !user) {
     return null;
   }
 
@@ -94,7 +89,13 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
     const hideSidebar =
       router.pathname.includes('mobile') || router.pathname.startsWith('/share') || !!router.query.from_task;
 
-    if (router.pathname.includes('mobile') || router.pathname.startsWith('/share')) {
+    if (
+      router.pathname === '/login' ||
+      router.pathname === '/change-password' ||
+      router.pathname === '/access-denied' ||
+      router.pathname.includes('mobile') ||
+      router.pathname.startsWith('/share')
+    ) {
       return <>{children}</>;
     }
     return (
@@ -131,13 +132,15 @@ function LayoutWrapper({ children }: { children: React.ReactNode }) {
 
 function MyApp({ Component, pageProps }: AppProps) {
   return (
-    <ChatContextProvider>
-      <CssWrapper>
-        <LayoutWrapper>
-          <Component {...pageProps} />
-        </LayoutWrapper>
-      </CssWrapper>
-    </ChatContextProvider>
+    <AuthProvider>
+      <ChatContextProvider>
+        <CssWrapper>
+          <LayoutWrapper>
+            <Component {...pageProps} />
+          </LayoutWrapper>
+        </CssWrapper>
+      </ChatContextProvider>
+    </AuthProvider>
   );
 }
 

@@ -2063,6 +2063,7 @@ const SkillCardRenderer: React.FC<{
         const base = process.env.API_BASE_URL || '';
         const res = await fetch(
           `${base}/api/v1/skills/detail?skill_name=${encodeURIComponent(skillName)}&file_path=${encodeURIComponent(skillName)}`,
+          { credentials: 'include' },
         );
         const json = await res.json();
         if (json.success && json.data) {
@@ -2093,6 +2094,7 @@ const SkillCardRenderer: React.FC<{
         const filePath = `${skillName}/${fileKey}`;
         const res = await fetch(
           `${base}/api/v1/skills/detail?skill_name=${encodeURIComponent(skillName)}&file_path=${encodeURIComponent(filePath)}`,
+          { credentials: 'include' },
         );
         const json = await res.json();
         if (json.success && json.data) {
@@ -2109,7 +2111,7 @@ const SkillCardRenderer: React.FC<{
     try {
       setDownloading(true);
       const base = process.env.API_BASE_URL || '';
-      const res = await fetch(`${base}/api/v1/agent/skills/download?skill_name=${encodeURIComponent(skillName)}`);
+      const res = await fetch(`${base}/api/v1/agent/skills/download?skill_name=${encodeURIComponent(skillName)}`, { credentials: 'include' });
       if (!res.ok) throw new Error('Download failed');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);

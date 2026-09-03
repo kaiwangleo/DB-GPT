@@ -236,6 +236,7 @@ function Skills() {
       try {
         const res = await fetch(`${process.env.API_BASE_URL ?? ''}/api/v1/skills/upload`, {
           method: 'POST',
+          credentials: 'include',
           body: formData,
         });
         const json = await res.json();

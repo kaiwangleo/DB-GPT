@@ -728,7 +728,62 @@ CREATE TABLE IF NOT EXISTS `code_graph_meta` (
   UNIQUE KEY `uk_cgm_knowledge_id` (`knowledge_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Code graph metadata table';
 
+-- Invitation-based local authentication tables. Existing installations should use
+-- the Alembic migration instead of applying this full schema manually.
+CREATE TABLE IF NOT EXISTS `dbgpt_auth_user` (
+  `id` varchar(36) NOT NULL,
+  `email` varchar(320) NOT NULL,
+  `display_name` varchar(128) NOT NULL,
+  `password_hash` varchar(255) NOT NULL,
+  `role` varchar(32) NOT NULL DEFAULT 'user',
+  `status` varchar(16) NOT NULL DEFAULT 'invited',
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `must_change_password` tinyint(1) NOT NULL DEFAULT 1,
+  `failed_login_count` int NOT NULL DEFAULT 0,
+  `locked_until` datetime(6) DEFAULT NULL,
+  `password_changed_at` datetime(6) DEFAULT NULL,
+  `last_login_at` datetime(6) DEFAULT NULL,
+  `expires_at` datetime(6) DEFAULT NULL,
+  `created_by` varchar(36) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_dbgpt_auth_user_email` (`email`),
+  KEY `idx_dbgpt_auth_user_status` (`status`),
+  KEY `idx_dbgpt_auth_user_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `dbgpt_auth_session` (
+  `id` varchar(36) NOT NULL,
+  `user_id` varchar(36) NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `purpose` varchar(32) NOT NULL DEFAULT 'login',
+  `expires_at` datetime(6) NOT NULL,
+  `revoked_at` datetime(6) DEFAULT NULL,
+  `client_ip` varchar(64) DEFAULT NULL,
+  `user_agent` varchar(512) DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `last_seen_at` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_dbgpt_auth_session_token` (`token_hash`),
+  KEY `idx_dbgpt_auth_session_user` (`user_id`),
+  KEY `idx_dbgpt_auth_session_expiry` (`expires_at`),
+  CONSTRAINT `fk_dbgpt_auth_session_user` FOREIGN KEY (`user_id`) REFERENCES `dbgpt_auth_user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `dbgpt_auth_audit_log` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` varchar(36) DEFAULT NULL,
+  `actor_user_id` varchar(36) DEFAULT NULL,
+  `event_type` varchar(64) NOT NULL,
+  `success` tinyint(1) NOT NULL DEFAULT 1,
+  `client_ip` varchar(64) DEFAULT NULL,
+  `detail_json` json DEFAULT NULL,
+  `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_dbgpt_auth_audit_user_time` (`user_id`, `created_at`),
+  KEY `idx_dbgpt_auth_audit_event_time` (`event_type`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Example database for chat users (moved to end to avoid breaking dbgpt database context)
 CREATE

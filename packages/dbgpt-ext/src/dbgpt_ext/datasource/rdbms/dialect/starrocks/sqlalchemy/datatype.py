@@ -10,6 +10,8 @@ from sqlalchemy.sql.type_api import TypeEngine
 
 logger = logging.getLogger(__name__)
 
+_STARROCKS_STRING_MAX_LENGTH = 1048576
+
 
 class TINYINT(Integer):  # pylint: disable=no-init
     """StarRocks TINYINT type."""
@@ -115,6 +117,8 @@ _type_map = {
     # === Fixed-precision ===
     "decimal": sqltypes.DECIMAL,
     # === String ===
+    # StarRocks STRING is compatible with VARCHAR for SQLAlchemy reflection.
+    "string": sqltypes.VARCHAR,
     "varchar": sqltypes.VARCHAR,
     "char": sqltypes.CHAR,
     "json": sqltypes.JSON,
@@ -143,6 +147,19 @@ def parse_sqltype(type_str: str) -> TypeEngine:
         logger.warning(f"Could not parse type name '{type_str}'")
         return sqltypes.NULLTYPE
     type_name = match.group("type")
+
+    if type_name == "string":
+        options = match.group("options")
+        length = _STARROCKS_STRING_MAX_LENGTH
+        if options:
+            try:
+                length = int(options.split(",", 1)[0].strip())
+            except ValueError:
+                logger.warning(
+                    f"Could not parse STRING length from '{type_str}', "
+                    f"using default {length}"
+                )
+        return sqltypes.VARCHAR(length=length)
 
     if type_name not in _type_map:
         logger.warning(f"Did not recognize type '{type_name}'")

@@ -19,6 +19,7 @@ dependencies = [
     "aiofiles",
     "httpx>=0.24.0",
     "pyparsing",
+    "argon2-cffi>=23.1.0",
 ]
 
 [project.urls]
